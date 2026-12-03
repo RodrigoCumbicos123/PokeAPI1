@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Pokémon</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+
+        h1 {
+            color: #dc0a2d;
+            margin-bottom: 20px;
+        }
+
+        .buscador {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            padding: 10px 14px;
+            font-size: 16px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            width: 240px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #dc0a2d;
+        }
+
+        button {
+            padding: 10px 18px;
+            font-size: 16px;
+            background-color: #dc0a2d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #b00824;
+        }
+
+        /* Tarjeta del Pokémon */
+        .pokemon {
+            background: white;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 300px;
+        }
+
+        .pokemon h2 {
+            margin: 0;
+            color: #333;
+            text-transform: uppercase;
+        }
+
+        .pokemon p {
+            color: #666;
+            font-weight: bold;
+            margin: 5px 0 15px 0;
+        }
+
+        .pokemon img {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+        }
+
+        /* Etiquetas de tipos */
+        .tipos {
+            margin: 12px 0;
+        }
+
+        .tipo {
+            display: inline-block;
+            padding: 4px 12px;
+            margin: 4px;
+            border-radius: 15px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* Colores por tipo */
+        .normal   { background-color: #A8A77A; }
+        .fire     { background-color: #EE8130; }
+        .water    { background-color: #6390F0; }
+        .electric { background-color: #F7D02C; color: #222; }
+        .grass    { background-color: #7AC74C; }
+        .ice      { background-color: #96D9D6; color: #222; }
+        .fighting { background-color: #C22E28; }
+        .poison   { background-color: #A33EA1; }
+        .ground   { background-color: #E2BF65; color: #222; }
+        .flying   { background-color: #A98FF3; }
+        .psychic  { background-color: #F95587; }
+        .bug      { background-color: #A6B91A; }
+        .rock     { background-color: #B6A136; }
+        .ghost    { background-color: #735797; }
+        .dragon   { background-color: #6F35FC; }
+        .dark     { background-color: #705746; }
+        .steel    { background-color: #B7B7CE; color: #222; }
+        .fairy    { background-color: #D685AD; }
+
+        .datos {
+            margin-top: 15px;
+            text-align: left;
+            border-top: 1px solid #eee;
+            padding-top: 12px;
+        }
+
+        .dato {
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Buscador de Pokémon</h1>
+
+    <div class="buscador">
+        <input type="text" id="nombrePokemon" placeholder="Escribe un nombre (ej. pikachu)">
+        <button onclick="buscarPokemon()">Buscar</button>
+    </div>
+
+    <div id="resultado"></div>
+
+    <script>
+        async function buscarPokemon() {
+            const nombre = document.getElementById("nombrePokemon")
+                .value.trim().toLowerCase();
+
+            const resultado = document.getElementById("resultado");
+
+            if (!nombre) {
+                resultado.innerHTML = "<p>Escribe el nombre de un Pokémon.</p>";
+                return;
+            }
+
+            resultado.innerHTML = "<p>Buscando Pokémon...</p>";
+
+            try {
+                const respuesta = await fetch(
+                    "https://pokeapi.co/api/v2/pokemon/" + encodeURIComponent(nombre)
+                );
+
+                if (!respuesta.ok) {
+                    resultado.innerHTML = "<p>Pokémon no encontrado.</p>";
+                    return;
+                }
+
+                const pokemon = await respuesta.json();
+
+                const imagen = pokemon.sprites.other["official-artwork"].front_default
+                    || pokemon.sprites.front_default
+                    || "";
+
+                const tipos = pokemon.types.map(t =>
+                    `<span class="tipo ${t.type.name}">${t.type.name}</span>`
+                ).join("");
+
+                const habilidades = pokemon.abilities.map(a =>
+                    a.ability.name
+                ).join(", ");
+
+                resultado.innerHTML = `
+                    <div class="pokemon">
+                        <h2>${pokemon.name}</h2>
+                        <p>Número: #${pokemon.id}</p>
+                        <img src="${imagen}" alt="${pokemon.name}">
+                        <div class="tipos">${tipos}</div>
+
+                        <div class="datos">
+                            <div class="dato">
+                                <strong>Altura:</strong> ${pokemon.height / 10} m
+                            </div>
+                            <div class="dato">
+                                <strong>Peso:</strong> ${pokemon.weight / 10} kg
+                            </div>
+                            <div class="dato">
+                                <strong>Experiencia:</strong> ${pokemon.base_experience ?? "No disponible"}
+                            </div>
+                            <div class="dato">
+                                <strong>Habilidades:</strong> ${habilidades}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error("Error:", error);
+                resultado.innerHTML =
+                    "<p>Error de conexión. Comprueba tu Internet e inténtalo nuevamente.</p>";
+            }
+        }
+
+        document.getElementById("nombrePokemon")
+            .addEventListener("keydown", function(event) {
+                if (event.key === "Enter") {
+                    buscarPokemon();
+                }
+            });
+    </script>
+
+</body>
+</html>
